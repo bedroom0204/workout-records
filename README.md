@@ -4,11 +4,21 @@
 
 ---
 
-## 🚀 快速開始使用視覺化網頁
+## 🚀 線上網頁（GitHub Pages）
 
-您有兩種方式使用視覺化網頁介面：
+- **線上儀表板網址**：[https://bedroom0204.github.io/workout-records/](https://bedroom0204.github.io/workout-records/)
+- **即時讀取**：每次開啟網頁都會直接透過 GitHub API 讀取最新的 `workout_records.md`，任何人都能即時看到最新紀錄。
+- **網頁直接更新（僅限擁有者）**：
+  1. 點擊右上角 **「GitHub 設定」**。
+  2. 前往 [GitHub Fine-grained Token 建立頁面](https://github.com/settings/personal-access-tokens/new)，選擇 `workout-records` 並開啟 **Contents: Read and write** 權限。
+  3. 貼上產生的 Token 並儲存（Token 僅存於您本機瀏覽器的 LocalStorage，不會公開）。
+  4. 之後在電腦或手機新增／編輯／刪除紀錄，系統就會自動同步回 GitHub，其他人重新整理網頁即可立刻看到！
 
-### 方式一：完整模式（推薦，支援一鍵推送到 GitHub）
+---
+
+## 💻 本機使用方式
+
+### 方式一：完整模式（支援本機 git 一鍵推送）
 雙擊執行資料夾中的 `start.bat`，或在終端機執行：
 ```bash
 python server.py

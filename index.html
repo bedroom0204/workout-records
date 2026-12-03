@@ -68,9 +68,20 @@
         快速輸入紀錄
       </button>
 
-      <button id="btnPushGit" onclick="pushToGitHub()" class="px-3.5 py-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 hover:border-gray-600 text-gray-200 rounded-lg text-sm font-medium flex items-center gap-1.5 transition">
+      <button id="btnRefreshGit" onclick="refreshFromGitHub()" title="從 GitHub 重新讀取最新紀錄" class="px-3 py-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 hover:border-gray-600 text-gray-200 rounded-lg text-sm font-medium flex items-center gap-1.5 transition">
+        <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        重新同步
+      </button>
+
+      <button id="btnPushGit" onclick="pushToGitHub()" class="relative px-3.5 py-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 hover:border-gray-600 text-gray-200 rounded-lg text-sm font-medium flex items-center gap-1.5 transition">
         <svg class="w-4 h-4 text-emerald-400" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
-        推送到 GitHub
+        <span>推送到 GitHub</span>
+        <span id="unsavedDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-gray-900"></span>
+      </button>
+
+      <button onclick="openGithubSettingsModal()" title="設定 GitHub Token 以啟用網頁直接更新" class="px-3 py-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 rounded-lg text-sm font-medium flex items-center gap-1.5 transition">
+        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+        <span id="btnTokenLabel">GitHub 設定</span>
       </button>
 
       <button onclick="exportMarkdown()" class="px-3 py-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 rounded-lg text-sm font-medium flex items-center gap-1.5 transition">
@@ -446,13 +457,191 @@
     </div>
   </div>
 
+  <!-- Modal: GitHub Cloud Sync Settings -->
+  <div id="githubSettingsModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-gray-900 border border-gray-800 rounded-2xl w-full max-w-lg shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <span>🔑</span> GitHub 雲端即時同步設定
+        </h3>
+        <button onclick="closeGithubSettingsModal()" class="text-gray-400 hover:text-white p-1 rounded-lg hover:bg-gray-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="text-xs text-gray-300 bg-gray-950/70 border border-gray-800 rounded-xl p-3.5 space-y-2 leading-relaxed">
+        <p class="font-semibold text-emerald-400">如何啟用網頁直接新增／更新到 GitHub？</p>
+        <ol class="list-decimal list-inside space-y-1 text-gray-400">
+          <li>前往 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" class="text-cyan-400 underline hover:text-cyan-300">GitHub Fine-grained Token 建立頁面</a>。</li>
+          <li>Repository access 選擇 <strong>Only select repositories</strong> → 勾選 <code class="text-gray-200 bg-gray-800 px-1 rounded">workout-records</code>。</li>
+          <li>Repository permissions 將 <strong>Contents</strong> 設為 <strong>Read and write</strong>，產生後貼到下方即可。</li>
+        </ol>
+        <p class="text-[11px] text-amber-400/90">🔒 Token 只儲存在您這台裝置的瀏覽器本機（LocalStorage），不會上傳或公開給其他人。</p>
+      </div>
+
+      <form onsubmit="saveGithubSettings(event)" class="space-y-3.5 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-gray-400 font-medium mb-1">GitHub 帳號 (Owner)</label>
+            <input type="text" id="ghOwner" required class="w-full bg-gray-800 border border-gray-700 text-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="block text-gray-400 font-medium mb-1">儲存庫名稱 (Repo)</label>
+            <input type="text" id="ghRepo" required class="w-full bg-gray-800 border border-gray-700 text-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-gray-400 font-medium mb-1">分支 (Branch)</label>
+            <input type="text" id="ghBranch" required class="w-full bg-gray-800 border border-gray-700 text-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="block text-gray-400 font-medium mb-1">檔案路徑 (Path)</label>
+            <input type="text" id="ghPath" required class="w-full bg-gray-800 border border-gray-700 text-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-gray-400 font-medium mb-1">Personal Access Token（留空則為唯讀瀏覽模式）</label>
+          <input type="password" id="ghToken" placeholder="github_pat_... 或 ghp_..." class="w-full bg-gray-800 border border-gray-700 text-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500 font-mono">
+        </div>
+
+        <label class="flex items-center gap-2 text-gray-300 cursor-pointer select-none">
+          <input type="checkbox" id="ghAutoSync" class="w-4 h-4 rounded bg-gray-800 border-gray-600 text-emerald-500 focus:ring-emerald-500">
+          <span>新增、編輯或刪除紀錄時，自動立即同步到 GitHub（其他人重新整理即刻可見）</span>
+        </label>
+
+        <div class="flex items-center justify-between pt-3 border-t border-gray-800">
+          <button type="button" onclick="clearGithubToken()" class="px-3 py-2 text-red-400 hover:bg-red-950/50 rounded-xl font-medium transition">
+            清除 Token
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeGithubSettingsModal()" class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-xl font-medium transition">
+              取消
+            </button>
+            <button type="submit" class="px-5 py-2 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-xl font-bold shadow-lg shadow-emerald-500/20 transition">
+              儲存並重新連線
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     // Global State
     let records = [];
     let currentMuscleFilter = 'ALL';
     let isServerConnected = false;
+    let isGithubConnected = false;
+    let currentFileSha = null;
+    let hasUnsavedChanges = false;
     let muscleChartInstance = null;
     let progressChartInstance = null;
+
+    const GITHUB_CONFIG_KEY = 'workout_github_config';
+    const DEFAULT_GITHUB_CONFIG = {
+      owner: 'bedroom0204',
+      repo: 'workout-records',
+      branch: 'main',
+      path: 'workout_records.md',
+      token: '',
+      autoSync: true
+    };
+
+    function getGithubConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(GITHUB_CONFIG_KEY) || '{}');
+        return { ...DEFAULT_GITHUB_CONFIG, ...saved };
+      } catch (e) {
+        return { ...DEFAULT_GITHUB_CONFIG };
+      }
+    }
+
+    function setGithubConfig(cfg) {
+      localStorage.setItem(GITHUB_CONFIG_KEY, JSON.stringify(cfg));
+    }
+
+    function setUnsavedState(flag) {
+      hasUnsavedChanges = flag;
+      const dot = document.getElementById('unsavedDot');
+      if (dot) dot.classList.toggle('hidden', !flag);
+    }
+
+    // UTF-8 Safe Base64 Helpers
+    function encodeBase64Utf8(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binary = '';
+      const chunkSize = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunkSize) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+      }
+      return btoa(binary);
+    }
+
+    function decodeBase64Utf8(base64) {
+      const clean = base64.replace(/\s/g, '');
+      const binary = atob(clean);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new TextDecoder('utf-8').decode(bytes);
+    }
+
+    // Parse Markdown Table to Records Array
+    function parseMarkdownText(content) {
+      const lines = content.split('\n');
+      const parsed = [];
+      let idx = 1;
+      for (const line of lines) {
+        const trim = line.trim();
+        if (!trim.startsWith('|')) continue;
+        const parts = trim.split('|').slice(1, -1).map(p => p.trim());
+        if (parts.length >= 11 && parts[0] !== '日期' && !parts[0].startsWith(':')) {
+          parsed.push({
+            id: idx++,
+            date: parts[0],
+            majorGroup: parts[1],
+            subGroup: parts[2],
+            exerciseName: parts[3],
+            origName: parts[4],
+            equipment: parts[5],
+            sets: parts[6],
+            weights: parts[7],
+            peakWeight: parts[8],
+            reps: parts[9],
+            notes: parts[10]
+          });
+        }
+      }
+      return parsed;
+    }
+
+    function updateConnectionBadge() {
+      const badge = document.getElementById('connectionBadge');
+      const tokenLabel = document.getElementById('btnTokenLabel');
+      const cfg = getGithubConfig();
+
+      if (isServerConnected) {
+        badge.className = "inline-flex items-center px-1.5 py-0.2 rounded-full text-[10px] font-medium bg-emerald-950 text-emerald-400 border border-emerald-800/60";
+        badge.innerHTML = "● 本機伺服器連線中";
+      } else if (isGithubConnected && cfg.token) {
+        badge.className = "inline-flex items-center px-1.5 py-0.2 rounded-full text-[10px] font-medium bg-emerald-950 text-emerald-400 border border-emerald-800/60";
+        badge.innerHTML = "● GitHub 雲端讀寫已連線";
+      } else if (isGithubConnected) {
+        badge.className = "inline-flex items-center px-1.5 py-0.2 rounded-full text-[10px] font-medium bg-cyan-950 text-cyan-300 border border-cyan-800/60";
+        badge.innerHTML = "● GitHub 即時讀取（唯讀模式）";
+      } else {
+        badge.className = "inline-flex items-center px-1.5 py-0.2 rounded-full text-[10px] font-medium bg-amber-950 text-amber-400 border border-amber-800/60";
+        badge.innerHTML = "● 離線 / 快取模式";
+      }
+
+      if (tokenLabel) {
+        tokenLabel.textContent = cfg.token ? 'GitHub 已授權' : 'GitHub 設定';
+      }
+    }
 
     // Muscle Colors
     const MUSCLE_COLORS = {
@@ -484,57 +673,151 @@
     window.addEventListener('DOMContentLoaded', async () => {
       // Set default form date to today
       document.getElementById('formDate').value = new Date().toISOString().split('T')[0];
-      
       await checkServerAndLoad();
     });
 
-    async function checkServerAndLoad() {
-      const badge = document.getElementById('connectionBadge');
-      const btnPush = document.getElementById('btnPushGit');
-      
+    async function fetchFromGithubApi(showFeedback = false) {
+      const cfg = getGithubConfig();
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cfg.path}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`;
+      const headers = { 'Accept': 'application/vnd.github.v3+json' };
+      if (cfg.token) {
+        headers['Authorization'] = `Bearer ${cfg.token}`;
+      }
+
       try {
-        const res = await fetch('/api/records', { cache: 'no-store' });
+        const res = await fetch(apiUrl, { headers, cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
-          if (data.status === 'success' && data.records && data.records.length > 0) {
-            records = data.records;
-            isServerConnected = true;
-            badge.className = "inline-flex items-center px-1.5 py-0.2 rounded-full text-[10px] font-medium bg-emerald-950 text-emerald-400 border border-emerald-800/60";
-            badge.innerHTML = "● 本機伺服器連線中";
-            btnPush.classList.remove('opacity-60');
+          if (data && data.content) {
+            currentFileSha = data.sha;
+            const mdText = decodeBase64Utf8(data.content);
+            const parsed = parseMarkdownText(mdText);
+            if (parsed.length > 0) {
+              records = parsed;
+              isGithubConnected = true;
+              setUnsavedState(false);
+              saveToLocalStorage();
+              updateConnectionBadge();
+              initUI();
+              if (showFeedback) showToast('success', `🔄 已從 GitHub 載入最新 ${records.length} 筆紀錄！`);
+              return true;
+            }
+          }
+        } else if (res.status === 401 && cfg.token) {
+          if (showFeedback) showToast('error', 'GitHub Token 無效或已過期，請重新設定。');
+        }
+      } catch (e) {
+        console.warn('GitHub Contents API fetch failed:', e);
+      }
+
+      // Fallback to raw.githubusercontent.com (no API rate limit)
+      try {
+        const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/${encodeURIComponent(cfg.branch)}/${cfg.path}?t=${Date.now()}`;
+        const rawRes = await fetch(rawUrl, { cache: 'no-store' });
+        if (rawRes.ok) {
+          const mdText = await rawRes.text();
+          const parsed = parseMarkdownText(mdText);
+          if (parsed.length > 0) {
+            records = parsed;
+            isGithubConnected = true;
+            setUnsavedState(false);
             saveToLocalStorage();
+            updateConnectionBadge();
+            initUI();
+            if (showFeedback) showToast('success', `🔄 已從 GitHub 載入最新 ${records.length} 筆紀錄！`);
+            return true;
+          }
+        }
+      } catch (e) {
+        console.warn('GitHub Raw fetch failed:', e);
+      }
+
+      return false;
+    }
+
+    async function refreshFromGitHub() {
+      const btn = document.getElementById('btnRefreshGit');
+      const originalHtml = btn.innerHTML;
+      btn.innerHTML = `<svg class="animate-spin w-4 h-4 text-cyan-400" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg> 同步中...`;
+      btn.disabled = true;
+
+      try {
+        if (isServerConnected) {
+          await checkServerAndLoad();
+          showToast('success', '🔄 已從本機重新載入最新紀錄！');
+        } else {
+          const ok = await fetchFromGithubApi(true);
+          if (!ok) showToast('error', '無法連線至 GitHub 讀取最新資料，請稍後再試。');
+        }
+      } finally {
+        btn.innerHTML = originalHtml;
+        btn.disabled = false;
+      }
+    }
+
+    async function checkServerAndLoad() {
+      const isLocalHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
+      // 1. Try local Python server when running locally
+      if (isLocalHost) {
+        try {
+          const res = await fetch('/api/records', { cache: 'no-store' });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.status === 'success' && data.records && data.records.length > 0) {
+              records = data.records;
+              isServerConnected = true;
+              setUnsavedState(false);
+              saveToLocalStorage();
+              updateConnectionBadge();
+              initUI();
+              return;
+            }
+          }
+        } catch (err) {
+          // Fallback below
+        }
+      }
+
+      // 2. Dynamically fetch latest workout_records.md from GitHub
+      const loadedFromGh = await fetchFromGithubApi(false);
+      if (loadedFromGh) return;
+
+      // 3. Fallback to same-origin workout_records.md or records.json
+      try {
+        const mdRes = await fetch('workout_records.md?t=' + Date.now(), { cache: 'no-store' });
+        if (mdRes.ok) {
+          const parsed = parseMarkdownText(await mdRes.text());
+          if (parsed.length > 0) {
+            records = parsed;
+            saveToLocalStorage();
+            updateConnectionBadge();
             initUI();
             return;
           }
         }
-      } catch (err) {
-        // Fallback to local
-      }
+      } catch (e) {}
 
-      // Try local storage or records.json
-      badge.className = "inline-flex items-center px-1.5 py-0.2 rounded-full text-[10px] font-medium bg-amber-950 text-amber-400 border border-amber-800/60";
-      badge.innerHTML = "● 離線 / 靜態模式";
-
-      const localData = localStorage.getItem('workout_records');
-      if (localData) {
-        try {
-          records = JSON.parse(localData);
-          initUI();
-          return;
-        } catch(e) {}
-      }
-
-      // Fetch static records.json
       try {
-        const jsonRes = await fetch('records.json');
+        const jsonRes = await fetch('records.json?t=' + Date.now(), { cache: 'no-store' });
         if (jsonRes.ok) {
           records = await jsonRes.json();
           saveToLocalStorage();
+          updateConnectionBadge();
           initUI();
           return;
         }
       } catch (e) {}
 
+      // 4. Fallback to LocalStorage
+      const localData = localStorage.getItem('workout_records');
+      if (localData) {
+        try {
+          records = JSON.parse(localData);
+        } catch (e) {}
+      }
+
+      updateConnectionBadge();
       initUI();
     }
 
@@ -887,9 +1170,9 @@
 
       records = records.filter(item => item.id !== id);
       saveToLocalStorage();
-      syncServerSave();
       initUI();
-      showToast('success', '已成功刪除紀錄！');
+      showToast('success', '已刪除紀錄！');
+      syncAfterChange(`Delete workout record: ${r.date} ${r.exerciseName}`);
     }
 
     // Save Record (Create or Update)
@@ -913,6 +1196,7 @@
         peakWeight = extractPeakWeight(weights);
       }
 
+      let actionMsg = '';
       if (editId) {
         // Update
         const idx = records.findIndex(r => r.id == editId);
@@ -921,6 +1205,7 @@
             id: Number(editId),
             date, majorGroup, subGroup, exerciseName, origName, equipment, sets, weights, peakWeight, reps, notes
           };
+          actionMsg = `Update workout record: ${date} ${exerciseName}`;
           showToast('success', '已更新該筆紀錄！');
         }
       } else {
@@ -932,13 +1217,14 @@
         };
         // Insert at beginning
         records.unshift(newRecord);
+        actionMsg = `Add workout record: ${date} ${exerciseName}`;
         showToast('success', '已新增重訓紀錄！');
       }
 
       saveToLocalStorage();
-      syncServerSave();
       closeRecordModal();
       initUI();
+      syncAfterChange(actionMsg);
     }
 
     // Helper: Calculate peak weight from weights string
@@ -1009,6 +1295,64 @@
       });
     }
 
+    // GitHub Settings Modal
+    function openGithubSettingsModal() {
+      const cfg = getGithubConfig();
+      document.getElementById('ghOwner').value = cfg.owner;
+      document.getElementById('ghRepo').value = cfg.repo;
+      document.getElementById('ghBranch').value = cfg.branch;
+      document.getElementById('ghPath').value = cfg.path;
+      document.getElementById('ghToken').value = cfg.token || '';
+      document.getElementById('ghAutoSync').checked = cfg.autoSync !== false;
+      document.getElementById('githubSettingsModal').classList.remove('hidden');
+    }
+
+    function closeGithubSettingsModal() {
+      document.getElementById('githubSettingsModal').classList.add('hidden');
+    }
+
+    async function saveGithubSettings(e) {
+      e.preventDefault();
+      const cfg = {
+        owner: document.getElementById('ghOwner').value.trim(),
+        repo: document.getElementById('ghRepo').value.trim(),
+        branch: document.getElementById('ghBranch').value.trim() || 'main',
+        path: document.getElementById('ghPath').value.trim() || 'workout_records.md',
+        token: document.getElementById('ghToken').value.trim(),
+        autoSync: document.getElementById('ghAutoSync').checked
+      };
+      setGithubConfig(cfg);
+      closeGithubSettingsModal();
+      updateConnectionBadge();
+
+      const ok = await fetchFromGithubApi(true);
+      if (ok && cfg.token) {
+        showToast('success', '🔑 GitHub 雲端讀寫已就緒！更新後所有人重新整理即可看到。');
+      }
+    }
+
+    function clearGithubToken() {
+      const cfg = getGithubConfig();
+      cfg.token = '';
+      setGithubConfig(cfg);
+      document.getElementById('ghToken').value = '';
+      updateConnectionBadge();
+      showToast('success', '已清除本機儲存的 GitHub Token（切換為唯讀瀏覽模式）。');
+    }
+
+    // Sync after local edit (Server or GitHub Auto-Sync)
+    async function syncAfterChange(commitMsg) {
+      setUnsavedState(true);
+      if (isServerConnected) {
+        await syncServerSave();
+        return;
+      }
+      const cfg = getGithubConfig();
+      if (cfg.token && cfg.autoSync) {
+        await pushToGitHub(commitMsg);
+      }
+    }
+
     // Server API Sync
     async function syncServerSave() {
       if (!isServerConnected) return;
@@ -1023,38 +1367,123 @@
       }
     }
 
-    // Push to GitHub
-    async function pushToGitHub() {
+    // Push via GitHub REST API (PUT /repos/{owner}/{repo}/contents/{path})
+    async function pushViaGithubApi(commitMsg) {
+      const cfg = getGithubConfig();
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${cfg.path}`;
+      const headers = {
+        'Authorization': `Bearer ${cfg.token}`,
+        'Accept': 'application/vnd.github.v3+json',
+        'Content-Type': 'application/json'
+      };
+
+      // Ensure we have latest file SHA before updating
+      const getLatestSha = async () => {
+        const res = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch)}&t=${Date.now()}`, { headers, cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          return data.sha;
+        }
+        return null;
+      };
+
+      if (!currentFileSha) {
+        currentFileSha = await getLatestSha();
+      }
+
+      const mdContent = generateMarkdownString();
+      const encodedContent = encodeBase64Utf8(mdContent);
+
+      const doPut = async (sha) => {
+        const body = {
+          message: commitMsg,
+          content: encodedContent,
+          branch: cfg.branch
+        };
+        if (sha) body.sha = sha;
+        return await fetch(apiUrl, {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify(body)
+        });
+      };
+
+      let putRes = await doPut(currentFileSha);
+
+      // If 409 Conflict (stale SHA because file was updated elsewhere), re-fetch SHA once and retry
+      if (putRes.status === 409) {
+        currentFileSha = await getLatestSha();
+        putRes = await doPut(currentFileSha);
+      }
+
+      if (putRes.ok) {
+        const resData = await putRes.json();
+        if (resData && resData.content && resData.content.sha) {
+          currentFileSha = resData.content.sha;
+        }
+        isGithubConnected = true;
+        setUnsavedState(false);
+        updateConnectionBadge();
+        return { ok: true };
+      } else {
+        const errData = await putRes.json().catch(() => ({}));
+        return { ok: false, status: putRes.status, message: errData.message || `HTTP ${putRes.status}` };
+      }
+    }
+
+    // Push to GitHub (auto-selects Local Server or GitHub REST API)
+    async function pushToGitHub(customMessage) {
+      const cfg = getGithubConfig();
+      const commitMsg = (typeof customMessage === 'string' && customMessage)
+        ? customMessage
+        : `Update workout records (${new Date().toISOString().split('T')[0]})`;
+
+      if (!isServerConnected && !cfg.token) {
+        showToast('error', '請先設定您的 GitHub Token，即可從網頁直接更新到 GitHub！');
+        openGithubSettingsModal();
+        return;
+      }
+
       const btn = document.getElementById('btnPushGit');
-      const originalText = btn.innerHTML;
-      btn.innerHTML = `<svg class="animate-spin w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg> 正在推送到 GitHub...`;
+      const originalHtml = btn.innerHTML;
+      btn.innerHTML = `<svg class="animate-spin w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg> 同步中...`;
       btn.disabled = true;
 
       try {
-        const res = await fetch('/api/push', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            records: records,
-            commit_message: `Update workout records (${new Date().toISOString().split('T')[0]})`
-          })
-        });
+        if (isServerConnected) {
+          const res = await fetch('/api/push', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ records: records, commit_message: commitMsg })
+          });
 
-        if (res.ok) {
-          const data = await res.json();
-          if (data.status === 'success') {
-            showToast('success', '🎉 成功推送到 GitHub！已備份至雲端。');
+          if (res.ok) {
+            const data = await res.json();
+            if (data.status === 'success') {
+              setUnsavedState(false);
+              showToast('success', '🎉 成功推送到 GitHub！其他人重新整理即可看到最新紀錄。');
+            } else {
+              showToast('error', data.message || 'Push 失敗');
+            }
           } else {
-            showToast('error', data.message || 'Push 失敗');
+            showToast('error', '後端伺服器回應錯誤');
           }
         } else {
-          showToast('error', '後端伺服器回應錯誤');
+          const result = await pushViaGithubApi(commitMsg);
+          if (result.ok) {
+            showToast('success', '🎉 已即時同步到 GitHub！其他人重新整理網頁即可看到最新紀錄。');
+          } else if (result.status === 401 || result.status === 403) {
+            showToast('error', `GitHub 權限不足 (${result.message})，請檢查 Token 是否勾選 Contents: Read and write。`);
+          } else {
+            showToast('error', `GitHub 同步失敗：${result.message}`);
+          }
         }
       } catch (err) {
-        showToast('error', '未連線本機伺服器 (server.py)，請點選「匯出 MD」手動更新！');
+        showToast('error', '同步發生錯誤：' + err.message);
       } finally {
-        btn.innerHTML = originalText;
+        btn.innerHTML = originalHtml;
         btn.disabled = false;
+        setUnsavedState(hasUnsavedChanges);
       }
     }
 
@@ -1116,44 +1545,20 @@
           try {
             records = JSON.parse(content);
             saveToLocalStorage();
-            syncServerSave();
             initUI();
             showToast('success', `成功匯入 ${records.length} 筆 JSON 紀錄！`);
+            syncAfterChange(`Import ${records.length} workout records from JSON`);
           } catch(err) {
             showToast('error', 'JSON 解析失敗');
           }
         } else {
-          // Parse Markdown
-          const lines = content.split('\n');
-          const newRecords = [];
-          let idx = 1;
-          for (const line of lines) {
-            const trim = line.trim();
-            if (!trim.startsWith('|')) continue;
-            const parts = trim.split('|').slice(1, -1).map(p => p.trim());
-            if (parts.length >= 11 && parts[0] !== '日期' && !parts[0].startsWith(':')) {
-              newRecords.push({
-                id: idx++,
-                date: parts[0],
-                majorGroup: parts[1],
-                subGroup: parts[2],
-                exerciseName: parts[3],
-                origName: parts[4],
-                equipment: parts[5],
-                sets: parts[6],
-                weights: parts[7],
-                peakWeight: parts[8],
-                reps: parts[9],
-                notes: parts[10]
-              });
-            }
-          }
+          const newRecords = parseMarkdownText(content);
           if (newRecords.length > 0) {
             records = newRecords;
             saveToLocalStorage();
-            syncServerSave();
             initUI();
             showToast('success', `成功匯入 ${records.length} 筆 Markdown 紀錄！`);
+            syncAfterChange(`Import ${records.length} workout records from Markdown`);
           } else {
             showToast('error', '未偵測到相容的 Markdown 重訓表格');
           }
